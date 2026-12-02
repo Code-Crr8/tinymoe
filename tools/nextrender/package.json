@@ -1,0 +1,14 @@
+{
+  "name": "tinymoe-nextrender",
+  "private": true,
+  "type": "module",
+  "description": "Render harness for the tinymoe Next.js benchmark: bundles generated files with esbuild and renders them with React, with stubs for next/link, next/image and next/navigation.",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

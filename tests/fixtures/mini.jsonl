@@ -1,0 +1,24 @@
+{"id": "t01", "input": "She go to school every day.", "gold": "She goes to school every day.", "category": "agreement"}
+{"id": "t02", "input": "He have a new bike.", "gold": "He has a new bike.", "category": "agreement"}
+{"id": "t03", "input": "I saw a elephant at the zoo.", "gold": "I saw an elephant at the zoo.", "category": "article"}
+{"id": "t04", "input": "She is best student in the class.", "gold": "She is the best student in the class.", "category": "article"}
+{"id": "t05", "input": "Yesterday we go to the park.", "gold": "Yesterday we went to the park.", "category": "tense"}
+{"id": "t06", "input": "I am interested on music.", "gold": "I am interested in music.", "category": "preposition"}
+{"id": "t07", "input": "The wether is nice today.", "gold": "The weather is nice today.", "category": "typo"}
+{"id": "t08", "input": "I like very much this song.", "gold": "I like this song very much.", "category": "word_order"}
+{"id": "t09", "input": "She gave me many informations.", "gold": "She gave me a lot of information.", "category": "countable"}
+{"id": "t10", "input": "Their going to the market.", "gold": "They're going to the market.", "category": "confusable"}
+{"id": "t11", "input": "They plays football on Sundays.", "gold": "They play football on Sundays.", "category": "agreement"}
+{"id": "t12", "input": "He is taller then his brother.", "gold": "He is taller than his brother.", "category": "confusable"}
+{"id": "t13", "input": "The cat sat on the mat.", "gold": "The cat sat on the mat.", "category": "correct"}
+{"id": "t14", "input": "We went to the beach last summer.", "gold": "We went to the beach last summer.", "category": "correct"}
+{"id": "t15", "input": "She has two brothers and a sister.", "gold": "She has two brothers and a sister.", "category": "correct"}
+{"id": "t16", "input": "I would like a cup of tea, please.", "gold": "I would like a cup of tea, please.", "category": "correct"}
+{"id": "t17", "input": "They are playing in the garden.", "gold": "They are playing in the garden.", "category": "correct"}
+{"id": "t18", "input": "He doesn't like spicy food.", "gold": "He doesn't like spicy food.", "category": "correct"}
+{"id": "t19", "input": "The children were happy to see the snow.", "gold": "The children were happy to see the snow.", "category": "correct"}
+{"id": "t20", "input": "My phone is on the table.", "gold": "My phone is on the table.", "category": "correct"}
+{"id": "t21", "input": "It is going to rain tomorrow.", "gold": "It is going to rain tomorrow.", "category": "correct"}
+{"id": "t22", "input": "I have lived here for five years.", "gold": "I have lived here for five years.", "category": "correct"}
+{"id": "t23", "input": "Can you help me carry these boxes?", "gold": "Can you help me carry these boxes?", "category": "correct"}
+{"id": "t24", "input": "The train arrives at nine o'clock.", "gold": "The train arrives at nine o'clock.", "category": "correct"}

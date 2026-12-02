@@ -1,0 +1,3 @@
+{"id": "r001", "input": "She go to work by bus.", "gold": "She goes to work by bus.", "category": "agreement"}
+{"id": "r002", "input": "I have a appointment tomorrow.", "gold": "I have an appointment tomorrow.", "category": "article"}
+{"id": "r003", "input": "The meeting starts at nine o'clock.", "gold": "The meeting starts at nine o'clock.", "category": "correct"}

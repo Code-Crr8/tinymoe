@@ -1,0 +1,11 @@
+# Private evaluation data (your real mistakes) must never be committed.
+/data/
+/runs/
+*.pt
+*.bin
+*.safetensors
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.work/
