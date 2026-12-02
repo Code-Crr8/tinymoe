@@ -24,13 +24,19 @@ The agreed plan is in `docs/PLAN.md`.
 Everything so far is standard-library Python and runs without a GPU. The one optional
 exception is the Next.js render tier, which needs Node and `npm install` in `tools/nextrender`.
 
+## Run it on a model
+
+`run_benchmarks.ps1` (Windows) or `python -m tinymoe.bench suite --model NAME` runs the fixed benchmark
+items against a model served by Ollama or any OpenAI-style server, scores them, and writes score files
+the UI loads. See `docs/USING_THE_BENCHMARK.md`.
+
 ## Quick start
 
 ```bash
 cd tinymoe
 export PYTHONPATH=src
 python -m unittest discover -s tests
-python -m tinymoe.bench --help        # score predictions, split, lock, compare, memory, reasoning, tool-calling, Next.js and translation tests
+python -m tinymoe.bench --help        # run and suite use a real model; score predictions, split, lock, compare, memory, reasoning, tool-calling, Next.js and translation tests
 python -m tinymoe.data build --clean tests/fixtures/clean_demo.txt --out-dir /tmp/demo
 python -m tinymoe.data inspect --data /tmp/demo/train.jsonl --n 30
 ```

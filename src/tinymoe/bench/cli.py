@@ -440,9 +440,16 @@ def cmd_translate_compare(a) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):  # Windows consoles default to a legacy code page
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(prog="tinymoe.bench", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    from tinymoe.bench import run as _run
+    _run.add_parsers(sub)
 
     p = sub.add_parser("validate"); p.add_argument("--data", required=True); p.set_defaults(fn=cmd_validate)
     p = sub.add_parser("split")
@@ -630,7 +637,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     try:
         return args.fn(args)
-    except (ValueError, PermissionError, FileNotFoundError) as e:
+    except (ValueError, PermissionError, FileNotFoundError, RuntimeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
 
