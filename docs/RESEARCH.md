@@ -235,6 +235,18 @@ cards' examples so nothing is forgotten. The material is synthetic "dreams" buil
 cards' examples and the generators, never from the user's private or test sentences. This is
 the sleep idea applied to the router; the earlier per-expert sleep stage is separate.
 
+**What a night changes.** The job is an update, not a retrain. It warm-starts from the router
+version in use, never from random weights, and trains only a small low-rank adapter on the
+router (fast memory), leaving the base router untouched. The training set is tonight's new
+cards, a capped replay sample of every older baked card (a fixed number of examples per card,
+so a night stays under an hour however many experts exist) and the canary set. Low learning
+rate, few steps. It skips the night when no new card is waiting. Every few nights, or when
+adapters pile up, a consolidation step merges them into the router (slow memory) and must
+pass the same G5 gate. The adapter and router are shared by all experts, so this is not purely
+additive: a new card can shift how older ones route, which is what replay and the gate are
+for. A full router retrain from scratch costs one to two sessions and changes every expert's
+routing at once, so it is only a periodic fallback if the canary trend shows drift.
+
 **Bake gate (G5).** Promote the baked router only if all hold: (1) plan accuracy for the new
 expert without the card is within the interval of with the card; (2) every older expert's plan
 accuracy is unchanged within its interval; (3) every expert's weight hash is bit-identical,
