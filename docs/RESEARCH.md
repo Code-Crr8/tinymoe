@@ -271,3 +271,63 @@ itself was only read as a blog summary, not the paper.
 **Still to build:** card format and registry, unseen-experts split, bake gate and rollback
 logic with a fake clock (all no-GPU); then the router training and the bake job on your
 machine.
+
+## 9. Future branch: DeepSeek-style caching (pathfinding, 2026-12-02)
+
+Not part of slice 0 or 1. Mapped from search results, mostly secondary sources; every number
+below should be checked against DeepSeek's own pages before anyone relies on it.
+
+**How the API cache works.** It is a prefix cache on disk, on by default. The server keeps the
+attention keys and values (the KV cache) of prompts it has processed. A later request that
+starts with exactly the same prefix reuses them and skips that part of the prefill; the usage
+response reports hit and miss tokens, and hit tokens are billed at a small fraction (about a
+tenth in one third-party summary). It is best-effort: entries are cleared when unused and
+hits are not guaranteed. The minimum prefix size is unconfirmed (one source says 1,024
+tokens; I could not confirm the 64 I had in mind).
+Official: <https://api-docs.deepseek.com/guides/kv_cache>, <https://api-docs.deepseek.com/news/news0802>.
+
+**Why storing it is cheap: MLA.** Multi-head Latent Attention caches one low-rank latent per
+token (plus a small RoPE key) instead of full keys and values for every head, so the cache is
+far smaller. One secondary source gives about 70 KB per token for DeepSeek-V3 against 516 KB
+for Llama-3.1 405B. A small cache is cheap to park on disk and to reload, which is what makes
+a disk tier practical. A LinkedIn post claims the disk tier runs on DeepSeek's 3FS file system
+and cuts a 128K-token first-token time from 13 s to 0.5 s; treat that as unverified.
+Sources: <https://arxiv.org/pdf/2405.04434> (V2), <https://arxiv.org/pdf/2412.19437> (V3).
+
+**System side.** Prefill and decode run as separate services with expert parallelism and
+overlapped batches; a secondary summary of DeepSeek's disclosure reports a 56.3% cache hit
+rate and a large margin on a theoretical revenue basis. Treat as marketing-grade until read in
+the original post.
+
+**Separate but related: Engram.** DeepSeek's conditional-memory module does O(1) hashed n-gram
+lookups as a second sparsity axis beside MoE, and its tables can sit in host memory with under
+3% overhead (paper's claim). This is the board's "beta"; <https://arxiv.org/html/2601.07372v1>.
+I found nothing on DeepSeek Sparse Attention in this pass.
+
+**Why it is efficient, in one line.** Real workloads repeat long prefixes (system prompts,
+chat history, few-shot examples). Prefill is compute-heavy, storage is cheap, and a compact KV
+makes a big disk tier fast, so a hit trades a cheap read for expensive compute.
+
+**What it would mean for tinymoe**
+- *The expert catalog is a shared prefix.* With the dynamic router (section 8) the cards are
+  the same on every request, so their KV can be computed once and reused. Order matters: only
+  an identical prefix hits, so keep cards in a fixed order and append new ones at the end.
+- *Each expert could ship a prefilled prompt* (template and examples) next to its weights, and
+  load both from SSD together.
+- *Every update invalidates caches.* The cache key must include the weights version, so a
+  nightly bake (new router weights) or an expert patch (new expert weights) makes the old KV
+  invalid. The cache is keyed by (weights hash, prefix tokens).
+- *Size at our scale.* With plain multi-head attention at d=384 and 12 layers, the cache is
+  about 18 KB per token in fp16 (my estimate), so a 1.3k-token card prefix is about 24 MB. That
+  already fits in RAM or on the SSD; a latent or grouped-KV design could shrink it, but MLA is
+  designed in from the start of training and is not a cheap retrofit.
+- *Caching does not replace the bake.* It removes the compute of reading the card, not its
+  length in the context or the dependence on the tiny model's ability to read cards.
+- *Test:* a cache hit must give bit-identical output to an uncached run, and the saving is
+  measured as prefill time per router step on the 3080. Speed is not a model metric here, but
+  it matters for the system's latency.
+
+**Open questions.** Whether prefix reuse is high enough in a personal assistant to matter; the
+real MLA numbers from the V2 and V3 reports; what DeepSeek's sparse attention adds; whether any
+of this is worth the added complexity before the router works.
+

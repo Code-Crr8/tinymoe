@@ -26,7 +26,7 @@ the throughput benchmark replaces it).
 
 ## Board
 
-### Backlog (needs your machine) (12)
+### Backlog (needs your machine) (13)
 
 - **setup.ps1, GPU check and throughput benchmark** (model). Needs your machine.
 - **Tokenizer: English plus about 10% Dutch** (model). About 8k tokens.
@@ -39,6 +39,7 @@ the throughput benchmark replaces it).
 - **Dynamic router: train on randomised catalogs (G4)** (router). It learns to read cards, not expert names; a held-out expert added by card only.
 - **Two-arm G3: add Grammar by card and by retraining** (router). Keep the retrain path as the fallback.
 - **Nightly bake job on Windows (G5)** (model). Task Scheduler, under 1 hour, checkpointed, bakes the card into the router, promotes or rolls back.
+- **Future branch: DeepSeek-style KV caching for cards and expert prompts** (model). Cache keyed by weights hash and prefix; hits must be bit-identical; see RESEARCH section 9.
 - **After slice 0: ternary, looping, n-gram, more experts, image and audio, sleep** (model). Each: one change, one benchmark, one gate.
 
 ### Ready after go (no GPU) (9)

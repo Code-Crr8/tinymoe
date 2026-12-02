@@ -1453,6 +1453,7 @@ const BOARD = [
   ["g10", "later", "router", "Dynamic router: train on randomised catalogs (G4)", "It learns to read cards, not expert names; a held-out expert added by card only."],
   ["g11", "later", "router", "Two-arm G3: add Grammar by card and by retraining", "Keep the retrain path as the fallback."],
   ["g12", "later", "model", "Nightly bake job on Windows (G5)", "Task Scheduler, under 1 hour, checkpointed, bakes the card into the router, promotes or rolls back."],
+  ["g13", "later", "model", "Future branch: DeepSeek-style KV caching for cards and expert prompts", "Cache keyed by weights hash and prefix; hits must be bit-identical; see RESEARCH section 9."],
   ["g9", "later", "model", "After slice 0: ternary, looping, n-gram, more experts, image and audio, sleep", "Each: one change, one benchmark, one gate."]
 ];
 const BOARD_COLS = [["later", "Backlog (needs your machine)"], ["ready", "Ready after go (no GPU)"], ["doing", "In progress"], ["you", "Waiting on you"], ["done", "Done"]];
