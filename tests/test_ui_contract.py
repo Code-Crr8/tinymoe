@@ -168,6 +168,24 @@ class UiContractTests(unittest.TestCase):
         want = {i["id"]: i["reference"] for i in generate(n=1, seed=21)}
         self.assertEqual({row["id"]: row["reference"] for row in ref["rows"]}, want)
 
+    def test_plan_board_matches_roadmap_doc_and_is_wired(self):
+        text = UI.read_text(encoding="utf-8")
+        doc = (UI.parent.parent / "docs" / "ROADMAP.md").read_text(encoding="utf-8")
+        board = embedded("BOARD")
+        ids = [c[0] for c in board]
+        self.assertEqual(len(ids), len(set(ids)), "duplicate card ids")
+        cols = {"later", "ready", "doing", "you", "done"}
+        for c in board:
+            self.assertEqual(len(c), 5)
+            self.assertIn(c[1], cols)
+            self.assertIn(c[3], doc, f"card missing from docs/ROADMAP.md: {c[3]}")
+        self.assertIn('data-tab="plan"', text)
+        self.assertIn('id="view-plan"', text)
+        self.assertRegex(text, r'const TABS = \[[^\]]*"plan"')
+        # every marker the flow figures reference exists in the same page
+        for ref in set(re.findall(r'marker-end="url\(#([^)]+)\)"', text)):
+            self.assertIn(f'id="{ref}"', text, f"missing marker {ref}")
+
     def test_training_log_fields_the_ui_reads(self):
         rows = embedded("DEMO_LOG")
         start = [r for r in rows if r.get("event") == "start"]

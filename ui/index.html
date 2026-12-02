@@ -206,6 +206,37 @@ footer{margin-top:12px;font-size:.8rem;color:var(--fg-3)}
   .metric-row,.axis{grid-template-columns:70px minmax(0,1fr) 80px;gap:8px}
   .card{padding:16px}
 }
+
+/* Plan tab: path, board, flow */
+.pl-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lane{margin-top:18px} .lane>h3{font:600 1.05rem var(--font-display)} .lane>p{color:var(--fg-3);font-size:.86rem;margin-top:2px;max-width:70ch}
+.rail{margin-top:10px;border-left:2px solid var(--line);padding-left:18px;display:grid;gap:10px}
+.rnode{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
+.rnode::before{content:"";position:absolute;left:-27px;top:16px;width:14px;height:14px;border-radius:50%;background:var(--surface-2);border:2px solid var(--fg-3)}
+.rnode.done::before{background:var(--good);border-color:var(--good)} .rnode.progress::before{background:var(--accent);border-color:var(--accent)} .rnode.blocked::before{background:var(--warn);border-color:var(--warn)}
+.rnode .rtop{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+.rnode b{font-weight:600} .rnode .gate{font-size:.84rem;color:var(--fg-2);margin-top:4px} .rnode .gate i{font-style:normal;font-weight:600;color:var(--accent)}
+.rnode .rnote{font-size:.84rem;color:var(--fg-3);margin-top:2px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(210px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px;margin-top:14px}
+.col{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:140px;min-width:0}
+.col.over{outline:2px dashed var(--accent);outline-offset:-4px}
+.col h4{display:flex;justify-content:space-between;gap:8px;font:600 .86rem var(--font-body)} .col h4 span{color:var(--fg-3);font-weight:500;font-variant-numeric:tabular-nums}
+.kcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;font-size:.88rem;cursor:grab}
+.kcard.drag{opacity:.45}
+.kcard .t{font-weight:600;overflow-wrap:anywhere} .kcard .n{color:var(--fg-3);font-size:.8rem;margin-top:2px}
+.ktag{display:inline-block;font-size:.68rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:1px 7px;background:var(--surface-2);color:var(--fg-2);margin-bottom:5px}
+.ktag.you{background:var(--warn-soft);color:var(--warn)} .ktag.router{background:var(--accent-soft);color:var(--accent)} .ktag.model{background:var(--good-soft);color:var(--good)}
+.kmv{display:flex;gap:6px;margin-top:8px} .kmv button{border:1px solid var(--line);background:var(--surface);color:var(--fg-2);border-radius:8px;padding:2px 10px;cursor:pointer;font-size:.9rem}
+.kmv button:hover:not(:disabled){background:var(--surface-2)} .kmv button:disabled{opacity:.35;cursor:default}
+.kempty{color:var(--fg-3);font-size:.82rem;padding:10px 4px}
+figure.flow{margin:14px 0 0} figure.flow figcaption{color:var(--fg-2);font-size:.88rem;margin-top:8px;max-width:70ch}
+.flowsvg{width:100%;max-width:600px;height:auto;display:block;color:var(--fg)}
+.fl-box{fill:var(--surface);stroke:var(--fg-3);stroke-width:1.2} .fl-key{fill:var(--accent-soft);stroke:var(--accent)}
+.fl-gate{fill:var(--surface-2);stroke:var(--fg-3);stroke-width:1.2} .fl-stop{fill:var(--bad-soft);stroke:var(--bad)} .fl-later{stroke-dasharray:5 4;fill:var(--surface-2)}
+.fl-t{fill:var(--fg);font:600 13px var(--font-body)} .fl-s{fill:var(--fg-3);font:12px var(--font-body)} .fl-l{fill:var(--fg-2);font:11.5px var(--font-mono)} .fl-l.good{fill:var(--good)} .fl-l.key{fill:var(--accent);font-weight:600}
+.fl-edge{stroke:var(--fg-2);stroke-width:1.5;fill:none} .fl-edge.dash{stroke-dasharray:5 4} .fl-edge.key{stroke:var(--accent);stroke-width:2} .fl-edge.bad{stroke:var(--bad);stroke-dasharray:4 3}
+.mk{fill:var(--fg-2)} .mk-key{fill:var(--accent)} .mk-bad{fill:var(--bad)}
+@media (max-width:720px){ .board{grid-template-columns:1fr;overflow-x:visible} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -221,6 +252,7 @@ footer{margin-top:12px;font-size:.8rem;color:var(--fg-3)}
     <a href="#translation" data-tab="translation">Translation</a>
     <a href="#training" data-tab="training">Training</a>
     <a href="#roadmap" data-tab="roadmap">Roadmap</a>
+    <a href="#plan" data-tab="plan">Plan</a>
   </nav>
   <button class="icon-btn" id="theme" type="button" aria-label="Switch colour theme">Theme</button>
 </div></header>
@@ -392,6 +424,33 @@ footer{margin-top:12px;font-size:.8rem;color:var(--fg-3)}
   <div id="rm-body" class="grid" style="margin-top:16px"></div>
 </section>
 
+<!-- ============ PLAN ============ -->
+<section id="view-plan" hidden>
+  <div class="view-head">
+    <div>
+      <h2>Plan</h2>
+      <p class="muted">The route to a working slice 0, the work as a board you can move cards on, and how the system answers a question. The same content is in docs/ROADMAP.md.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Plan view" id="pl-seg">
+      <button type="button" data-sub="path" aria-pressed="true">Path</button>
+      <button type="button" data-sub="board" aria-pressed="false">Board</button>
+      <button type="button" data-sub="flow" aria-pressed="false">Flow</button>
+    </div>
+  </div>
+  <div id="pl-path"></div>
+  <div id="pl-board" hidden></div>
+  <div id="pl-flow" hidden>
+    <figure class="flow">
+<svg viewBox="0 0 600 466" role="img" aria-label="How one question is answered: the tree router splits it and writes one prompt per step; each prompt goes to one expert on the shared trunk; a result can feed the next step as {step1}; the composer merges the answers; if no specialist is needed the router sends it straight to the composer." class="flowsvg"><defs><marker id="ra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0,1 L10,5 L0,9 z"/></marker><marker id="rk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-key" d="M0,1 L10,5 L0,9 z"/></marker><marker id="rb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-bad" d="M0,1 L10,5 L0,9 z"/></marker></defs><rect class="fl-box" x="210" y="8" width="100" height="34" rx="8"/><text class="fl-t" x="260.0" y="29.5" text-anchor="middle">Question</text><path class="fl-edge " d="M260,42 V80" marker-end="url(#ra)"/><rect class="fl-box fl-key" x="50" y="80" width="420" height="56" rx="8"/><text class="fl-t" x="260.0" y="105.0" text-anchor="middle">Tree router</text><text class="fl-s" x="260.0" y="121.0" text-anchor="middle">small model on the trunk: splits the question, writes one prompt per step</text><path class="fl-edge " d="M80,136 V200" marker-end="url(#ra)"/><text class="fl-l" x="88" y="172" text-anchor="start">prompt 1</text><rect class="fl-box" x="20" y="200" width="120" height="56" rx="8"/><text class="fl-t" x="80.0" y="225.0" text-anchor="middle">Arithmetic</text><text class="fl-s" x="80.0" y="241.0" text-anchor="middle">trunk + FFN add-on</text><path class="fl-edge " d="M80,256 V328" marker-end="url(#ra)"/><text class="fl-l" x="88" y="298" text-anchor="start">answer 1</text><path class="fl-edge " d="M260,136 V200" marker-end="url(#ra)"/><text class="fl-l" x="268" y="172" text-anchor="start">prompt 2</text><rect class="fl-box" x="200" y="200" width="120" height="56" rx="8"/><text class="fl-t" x="260.0" y="225.0" text-anchor="middle">Dutch</text><text class="fl-s" x="260.0" y="241.0" text-anchor="middle">trunk + FFN add-on</text><path class="fl-edge " d="M260,256 V328" marker-end="url(#ra)"/><text class="fl-l" x="268" y="298" text-anchor="start">answer 2</text><path class="fl-edge " d="M440,136 V200" marker-end="url(#ra)"/><text class="fl-l" x="448" y="172" text-anchor="start">prompt 3</text><rect class="fl-box" x="380" y="200" width="120" height="56" rx="8"/><text class="fl-t" x="440.0" y="225.0" text-anchor="middle">Grammar</text><text class="fl-s" x="440.0" y="241.0" text-anchor="middle">trunk + FFN add-on</text><path class="fl-edge " d="M440,256 V328" marker-end="url(#ra)"/><text class="fl-l" x="448" y="298" text-anchor="start">answer 3</text><path class="fl-edge key" d="M140,228 H200" marker-end="url(#rk)"/><text class="fl-l key" x="170" y="220" text-anchor="middle">{step1}</text><rect class="fl-box" x="50" y="328" width="420" height="56" rx="8"/><text class="fl-t" x="260.0" y="353.0" text-anchor="middle">Composer</text><text class="fl-s" x="260.0" y="369.0" text-anchor="middle">trunk + shared expert: merges the answers into one reply</text><path class="fl-edge dash" d="M470,108 H565 V356 H470" marker-end="url(#ra)"/><text class="fl-l" x="478" y="100" text-anchor="start">no specialist</text><path class="fl-edge " d="M260,384 V418" marker-end="url(#ra)"/><rect class="fl-box" x="190" y="418" width="140" height="34" rx="8"/><text class="fl-t" x="260.0" y="439.5" text-anchor="middle">Final answer</text></svg>
+      <figcaption>How one question is answered. The tree router is a small model on the trunk: it splits the question and writes one prompt per step in the format that step's expert was trained on. Each prompt goes to a single expert; an earlier answer can feed a later prompt as <code>{step1}</code>. The composer merges the answers. If nothing needs a specialist, the router goes straight to the composer.</figcaption>
+    </figure>
+    <figure class="flow">
+<svg viewBox="0 0 450 728" role="img" aria-label="The order of the first build. Each step ends in a gate; a failed gate stops everything after it: setup check, trunk G0, arithmetic expert G1, Dutch expert G1, tree router G2, add Grammar by retraining the router only G3, then the later stages." class="flowsvg"><defs><marker id="ba" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0,1 L10,5 L0,9 z"/></marker><marker id="bk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-key" d="M0,1 L10,5 L0,9 z"/></marker><marker id="bb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk-bad" d="M0,1 L10,5 L0,9 z"/></marker></defs><rect class="fl-box" x="20" y="8" width="270" height="40" rx="8"/><text class="fl-t" x="155.0" y="32.5" text-anchor="middle">Windows setup and GPU check</text><path class="fl-edge " d="M155,48 V70" marker-end="url(#ba)"/><text class="fl-l good" x="163" y="64" text-anchor="start">pass</text><rect class="fl-gate" x="20" y="70" width="270" height="30" rx="15"/><text class="fl-t" x="38" y="89.5">check</text><text class="fl-s" x="90" y="89.5">bf16 works, tokens/s measured</text><path class="fl-edge bad" d="M290,85 H330" marker-end="url(#bb)"/><rect class="fl-box fl-stop" x="330" y="72" width="100" height="26" rx="8"/><text class="fl-t" x="380.0" y="89.5" text-anchor="middle">stop and fix</text><path class="fl-edge " d="M155,100 V120" marker-end="url(#ba)"/><rect class="fl-box" x="20" y="120" width="270" height="40" rx="8"/><text class="fl-t" x="155.0" y="144.5" text-anchor="middle">Train trunk: 24M, English + 10% Dutch</text><path class="fl-edge " d="M155,160 V182" marker-end="url(#ba)"/><text class="fl-l good" x="163" y="176" text-anchor="start">pass</text><rect class="fl-gate" x="20" y="182" width="270" height="30" rx="15"/><text class="fl-t" x="38" y="201.5">G0</text><text class="fl-s" x="72" y="201.5">coherent English, floors recorded</text><path class="fl-edge bad" d="M290,197 H330" marker-end="url(#bb)"/><rect class="fl-box fl-stop" x="330" y="184" width="100" height="26" rx="8"/><text class="fl-t" x="380.0" y="201.5" text-anchor="middle">stop and fix</text><path class="fl-edge " d="M155,212 V232" marker-end="url(#ba)"/><rect class="fl-box" x="20" y="232" width="270" height="40" rx="8"/><text class="fl-t" x="155.0" y="256.5" text-anchor="middle">Arithmetic expert, trained alone</text><path class="fl-edge " d="M155,272 V294" marker-end="url(#ba)"/><text class="fl-l good" x="163" y="288" text-anchor="start">pass</text><rect class="fl-gate" x="20" y="294" width="270" height="30" rx="15"/><text class="fl-t" x="38" y="313.5">G1</text><text class="fl-s" x="72" y="313.5">beats the trunk on reasoning</text><path class="fl-edge bad" d="M290,309 H330" marker-end="url(#bb)"/><rect class="fl-box fl-stop" x="330" y="296" width="100" height="26" rx="8"/><text class="fl-t" x="380.0" y="313.5" text-anchor="middle">stop and fix</text><path class="fl-edge " d="M155,324 V344" marker-end="url(#ba)"/><rect class="fl-box" x="20" y="344" width="270" height="40" rx="8"/><text class="fl-t" x="155.0" y="368.5" text-anchor="middle">Dutch expert, trained alone</text><path class="fl-edge " d="M155,384 V406" marker-end="url(#ba)"/><text class="fl-l good" x="163" y="400" text-anchor="start">pass</text><rect class="fl-gate" x="20" y="406" width="270" height="30" rx="15"/><text class="fl-t" x="38" y="425.5">G1</text><text class="fl-s" x="72" y="425.5">beats the trunk on translation</text><path class="fl-edge bad" d="M290,421 H330" marker-end="url(#bb)"/><rect class="fl-box fl-stop" x="330" y="408" width="100" height="26" rx="8"/><text class="fl-t" x="380.0" y="425.5" text-anchor="middle">stop and fix</text><path class="fl-edge " d="M155,436 V456" marker-end="url(#ba)"/><rect class="fl-box" x="20" y="456" width="270" height="40" rx="8"/><text class="fl-t" x="155.0" y="480.5" text-anchor="middle">Tree router: split, solve, compose</text><path class="fl-edge " d="M155,496 V518" marker-end="url(#ba)"/><text class="fl-l good" x="163" y="512" text-anchor="start">pass</text><rect class="fl-gate" x="20" y="518" width="270" height="30" rx="15"/><text class="fl-t" x="38" y="537.5">G2</text><text class="fl-s" x="72" y="537.5">scores hold; oracle gap small</text><path class="fl-edge bad" d="M290,533 H330" marker-end="url(#bb)"/><rect class="fl-box fl-stop" x="330" y="520" width="100" height="26" rx="8"/><text class="fl-t" x="380.0" y="537.5" text-anchor="middle">stop and fix</text><path class="fl-edge " d="M155,548 V568" marker-end="url(#ba)"/><rect class="fl-box" x="20" y="568" width="270" height="40" rx="8"/><text class="fl-t" x="155.0" y="592.5" text-anchor="middle">Add Grammar, retrain the router only</text><path class="fl-edge " d="M155,608 V630" marker-end="url(#ba)"/><text class="fl-l good" x="163" y="624" text-anchor="start">pass</text><rect class="fl-gate" x="20" y="630" width="270" height="30" rx="15"/><text class="fl-t" x="38" y="649.5">G3</text><text class="fl-s" x="72" y="649.5">old experts unchanged, bit-identical</text><path class="fl-edge bad" d="M290,645 H330" marker-end="url(#bb)"/><rect class="fl-box fl-stop" x="330" y="632" width="100" height="26" rx="8"/><text class="fl-t" x="380.0" y="649.5" text-anchor="middle">stop and fix</text><path class="fl-edge " d="M155,660 V680" marker-end="url(#ba)"/><rect class="fl-box fl-later" x="20" y="680" width="270" height="40" rx="8"/><text class="fl-t" x="155.0" y="704.5" text-anchor="middle">After slice 0: ternary, looping…</text></svg>
+      <figcaption>The order of the first build. Every step ends in a gate, decided on the existing benchmarks with non-overlapping 95% intervals. A failed gate stops everything after it, so no GPU time is spent on a model built on a failed one.</figcaption>
+    </figure>
+  </div>
+</section>
+
 <footer>Files you load are read in your browser only and are never uploaded. Review verdicts and checklist ticks are kept in this browser.</footer>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -471,7 +530,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintTheme
 paintThemeBtn();
 
 /* ---------- routing ---------- */
-const TABS = ["review", "results", "memory", "reasoning", "tools", "nextjs", "translation", "training", "roadmap"];
+const TABS = ["review", "results", "memory", "reasoning", "tools", "nextjs", "translation", "training", "roadmap", "plan"];
 function route() {
   const name = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "review";
   TABS.forEach(t => { $("#view-" + t).hidden = t !== name; });
@@ -1324,6 +1383,101 @@ function renderRoadmap() {
       MILES.map(([id, t, st, d, g]) => h("div", { class: "mile" }, h("span", { class: "id" }, id), h("div", {}, h("b", { style: "font-weight:600" }, t), h("div", { class: "faint", style: "font-size:.85rem" }, d)), h("div", { style: "text-align:right" }, h("span", { class: "status " + st }, STATUS_LABEL[st]), h("div", { class: "gpu", style: "margin-top:4px" }, g === "0" ? "no GPU" : g))))));
 }
 
+/* =====================================================================
+   PLAN: path, board, flow
+   ===================================================================== */
+const BOARD = [
+  ["b1", "done", "bench", "Benchmark scorer, test lock, paired comparison", "Wilson intervals, paired bootstrap, locked test set."],
+  ["b2", "done", "bench", "Memory, reasoning, tool-calling, Next.js and translation benchmarks", "All with generators, baselines and mutation-tested checkers."],
+  ["b3", "done", "data", "Grammar error generator and dataset builder", "Demo corpus only; needs real sentences."],
+  ["b4", "done", "model", "Time-box, checkpoint and resume skeleton", "Crash and resume proven with a fake clock."],
+  ["b5", "done", "ui", "Lab web UI", "Review, results, one tab per benchmark, training, roadmap."],
+  ["b6", "done", "docs", "Whiteboard research and slice 0 plan", "docs/RESEARCH.md with sources, gates G0 to G3."],
+  ["b7", "done", "docs", "Decisions: expert order, tree router, Windows target", "Arithmetic, then Dutch, then grammar."],
+  ["b8", "done", "docs", "New repo Code-Crr8/tinymoe", "Private; the plan and the whole lab."],
+  ["b9", "done", "ui", "Roadmap, board and flowchart", "This tab and docs/ROADMAP.md."],
+  ["y1", "you", "you", "Say go to start building", "Nothing on the model side is built before this."],
+  ["y2", "you", "you", "Python and CUDA versions; does the 3080 drive the monitor?", "Sizes the batch and the VRAM margin."],
+  ["y3", "you", "you", "Find a grammar dataset on Hugging Face", "300+ test, 100-200 dev, about 300 already correct; check licences."],
+  ["y4", "you", "you", "Review the Dutch translation tables", "You are the native speaker."],
+  ["r1", "ready", "bench", "Composition benchmark with gold trees", "Questions needing two experts, built from the generators."],
+  ["r2", "ready", "router", "Tree audit scoring", "Tree accuracy, sub-prompt validity, composition accuracy, oracle gap."],
+  ["r3", "ready", "ui", "Router tab in the UI", "Confusion matrix, load per expert, oracle gap."],
+  ["r4", "ready", "bench", "Gemma E4B reference row", "You run it in Ollama or llama.cpp; we score it."],
+  ["r5", "ready", "bench", "Forgetting check", "Weight hashes and score intervals before and after adding an expert."],
+  ["r6", "ready", "docs", "Record the goal: per-skill parity with Gemma E4B", "One expert and one benchmark at a time."],
+  ["g1", "later", "model", "setup.ps1, GPU check and throughput benchmark", "Needs your machine."],
+  ["g2", "later", "model", "Tokenizer: English plus about 10% Dutch", "About 8k tokens."],
+  ["g3", "later", "model", "24M model and training script", "bf16 training, 16-bit storage."],
+  ["g4", "later", "model", "Train the trunk (G0)", "One session under 1 hour."],
+  ["g5", "later", "model", "Arithmetic expert (G1)", "FFN-only add-on, trained alone."],
+  ["g6", "later", "model", "Dutch expert (G1)", "Translation benchmark with --langs nl."],
+  ["g7", "later", "router", "Train the tree router (G2)", "Decompose, solve, compose; about two sessions."],
+  ["g8", "later", "router", "Add Grammar by retraining the router only (G3)", "Old experts must stay bit-identical."],
+  ["g9", "later", "model", "After slice 0: ternary, looping, n-gram, more experts, image and audio, sleep", "Each: one change, one benchmark, one gate."]
+];
+const BOARD_COLS = [["later", "Backlog (needs your machine)"], ["ready", "Ready after go (no GPU)"], ["doing", "In progress"], ["you", "Waiting on you"], ["done", "Done"]];
+const PATH = [
+  { name: "Foundation", sub: "Built and tested without a GPU.", items: [
+    ["Benchmarks and data generator", "done", "All six benchmarks, error generator, time-box skeleton", "", "none"],
+    ["Research and slice 0 plan", "done", "Whiteboard read, sources linked, gates written", "", "none"],
+    ["Lab UI and repository", "done", "Code-Crr8/tinymoe", "", "none"]] },
+  { name: "Slice 0: prove the mechanism", sub: "English trunk, three experts added one at a time, a tree router. Each step ends in a gate; a failed gate stops everything after it.", items: [
+    ["Windows setup and GPU check", "blocked", "setup.ps1; prints GPU, bf16 and free VRAM; throughput benchmark", "check: bf16 works, tokens/s measured", "minutes"],
+    ["Tokenizer and 24M trunk", "todo", "English plus about 10% Dutch, about 8k tokens, then frozen", "G0: writes coherent English, floors recorded", "1 session"],
+    ["Arithmetic expert", "todo", "FFN-only add-on, no outside data, easiest to see a result", "G1: beats the trunk on reasoning", "1 session"],
+    ["Dutch expert", "todo", "English with Dutch, both directions; you review the tables", "G1: beats the trunk on translation", "1 session"],
+    ["Tree router", "todo", "Splits the question, writes prompts, composes the answer", "G2: scores hold within each expert's interval; oracle gap small", "2 sessions"],
+    ["Add Grammar", "todo", "Needs your dataset; the router alone is retrained", "G3: old experts unchanged and bit-identical; Grammar beats the trunk", "1 session"]] },
+  { name: "After slice 0", sub: "Each is one change, one benchmark, one gate. Nothing here starts before slice 0 passes.", items: [
+    ["Ternary base", "todo", "Equal-token fp16 control; kill rule applies", "Beats or ties the fp16 model", "5-12 h"],
+    ["Looping", "todo", "Decide its place before many experts exist", "Beats non-looped controls at equal parameters and FLOPs", "+3-5 h"],
+    ["N-gram memory, more experts, image and audio, sleep", "todo", "Algebra, geometry and other experts need new generators first", "Per-item gates", "later"]] },
+];
+const boardState = { pos: store.get("tinymoe.board.v1", {}) };
+const planUi = { sub: store.get("tinymoe.plansub.v1", "path") };
+function colOf(c) { const o = boardState.pos[c[0]]; return BOARD_COLS.some(k => k[0] === o) ? o : c[1]; }
+function moveCard(id, col) { boardState.pos[id] = col; store.set("tinymoe.board.v1", boardState.pos); renderBoard(); }
+function renderBoard() {
+  const root = $("#pl-board");
+  const cols = BOARD_COLS.map(([key, name], ci) => {
+    const cards = BOARD.filter(c => colOf(c) === key);
+    const body = h("div", { class: "col", "data-col": key,
+      ondragover: e => { e.preventDefault(); body.classList.add("over"); },
+      ondragleave: () => body.classList.remove("over"),
+      ondrop: e => { e.preventDefault(); body.classList.remove("over"); const id = e.dataTransfer.getData("text/plain"); if (id) moveCard(id, key); } },
+      h("h4", {}, name, h("span", {}, String(cards.length))),
+      cards.length ? cards.map(c => h("div", { class: "kcard", draggable: "true", id: "k-" + c[0],
+          ondragstart: e => { e.dataTransfer.setData("text/plain", c[0]); e.currentTarget.classList.add("drag"); },
+          ondragend: e => e.currentTarget.classList.remove("drag") },
+        h("span", { class: "ktag " + c[2] }, c[2] === "you" ? "needs you" : c[2]),
+        h("div", { class: "t" }, c[3]), h("div", { class: "n" }, c[4]),
+        h("div", { class: "kmv" },
+          h("button", { type: "button", "aria-label": "Move to previous column", disabled: ci === 0, onclick: () => moveCard(c[0], BOARD_COLS[ci - 1][0]) }, "◀"),
+          h("button", { type: "button", "aria-label": "Move to next column", disabled: ci === BOARD_COLS.length - 1, onclick: () => moveCard(c[0], BOARD_COLS[ci + 1][0]) }, "▶")))) : h("div", { class: "kempty" }, key === "doing" ? "Nothing in progress." : "Empty."));
+    return body;
+  });
+  const moved = Object.keys(boardState.pos).length;
+  fill(root,
+    h("div", { class: "pl-tools", style: "margin-top:14px" },
+      h("span", { class: "muted", style: "font-size:.88rem" }, "Drag a card, or use the arrows. Moves are kept in this browser only; the shipped board is the default."),
+      h("button", { class: "btn", type: "button", disabled: !moved, onclick: () => { boardState.pos = {}; store.set("tinymoe.board.v1", {}); renderBoard(); } }, "Reset board")),
+    h("div", { class: "board" }, cols));
+}
+function renderPath() {
+  fill($("#pl-path"), PATH.map(l => h("div", { class: "lane" }, h("h3", {}, l.name), h("p", {}, l.sub),
+    h("div", { class: "rail" }, l.items.map(([t, st, d, g, gpu]) => h("div", { class: "rnode " + st },
+      h("div", { class: "rtop" }, h("b", {}, t), h("span", {}, h("span", { class: "status " + st }, STATUS_LABEL[st]), gpu && gpu !== "none" ? h("span", { class: "faint", style: "font-size:.8rem;margin-left:8px" }, gpu) : null)),
+      h("div", { class: "rnote" }, d), g ? h("div", { class: "gate" }, h("i", {}, "Gate "), g) : null))))));
+}
+function showPlan(sub) {
+  planUi.sub = ["path", "board", "flow"].includes(sub) ? sub : "path"; store.set("tinymoe.plansub.v1", planUi.sub);
+  ["path", "board", "flow"].forEach(k => { $("#pl-" + k).hidden = k !== planUi.sub; });
+  $$("#pl-seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sub === planUi.sub)));
+}
+$$("#pl-seg button").forEach(b => b.addEventListener("click", () => showPlan(b.dataset.sub)));
+function renderPlan() { renderPath(); renderBoard(); showPlan(planUi.sub); }
+
 /* ---------- boot ---------- */
-route(); renderReview(); renderResults(); renderMemory(); renderReasoning(); renderTools(); renderNext(); renderTranslation(); renderTraining(); renderRoadmap();
+route(); renderReview(); renderResults(); renderMemory(); renderReasoning(); renderTools(); renderNext(); renderTranslation(); renderTraining(); renderRoadmap(); renderPlan();
 </script>

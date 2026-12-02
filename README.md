@@ -17,7 +17,7 @@ The agreed plan is in `docs/PLAN.md`.
 | Translation benchmark (English with French, Spanish, Dutch, German; grammar phenomena) | done, `docs/BENCHMARK.md` section 13; tables not yet reviewed by a native speaker |
 | Grammar error generator and dataset builder | done on a demo corpus; needs a real clean-sentence corpus and your review of samples |
 | Time-box, checkpoint, resume and data-order skeleton | done and tested with a fake clock; model hooks not written |
-| Web UI (review samples, compare results, watch a run, roadmap) | done, `ui/index.html` |
+| Web UI (review samples, compare results, watch a run, roadmap, plan path, kanban board, flowcharts) | done, `ui/index.html`; same plan in `docs/ROADMAP.md` |
 | Tokenizer, fp16 24M model, training script | not started; waiting for "go". Target: Windows, RTX 3080, you run it (`setup.ps1`, `run.ps1`) |
 | Ternary model, looping, n-gram memory, sleep, MoE | not started |
 
@@ -50,6 +50,7 @@ Open `ui/index.html` in any browser. No server and no install: it is one file.
 | Translation | Load `bench translate-score --out-json` files: exact match and chrF by language and direction, which grammar fails, and an inspector with word-level differences from the reference. |
 | Training | Load the log from `run_training(..., log=JsonlLog(path))`: loss, learning rate, time-box, checkpoints. |
 | Roadmap | Stages, gates, milestones, and the four inputs that wait on you. |
+| Plan | Path to slice 0, a kanban board you can drag cards on, and flowcharts of how a question is answered and of the build order with its gates. |
 
 It opens with demo data (invented sentences; baseline scores and a simulated run
 produced by the real tools). Files you load are read in the browser and never
