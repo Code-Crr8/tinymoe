@@ -186,6 +186,12 @@ class UiContractTests(unittest.TestCase):
         for ref in set(re.findall(r'marker-end="url\(#([^)]+)\)"', text)):
             self.assertIn(f'id="{ref}"', text, f"missing marker {ref}")
 
+    def test_roadmap_shows_the_users_machine(self):
+        text = UI.read_text(encoding="utf-8")
+        for needle in ("RTX 3080 10 GB", "Ryzen 7 3700X", "32 GB", "Windows"):
+            self.assertIn(needle, text)
+        self.assertIn("## Machine", (UI.parent.parent / "docs" / "PLAN.md").read_text(encoding="utf-8"))
+
     def test_training_log_fields_the_ui_reads(self):
         rows = embedded("DEMO_LOG")
         start = [r for r in rows if r.get("event") == "start"]

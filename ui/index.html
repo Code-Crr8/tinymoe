@@ -1324,7 +1324,7 @@ const STAGES = [
   { n: 6, name: "MoE and full sleep", st: "todo", note: "BTX merge, router-only training, one new expert per session.", gate: "Forgetting suite passes", gpu: "~4 h, +3 h, ~1.7 h per expert" },
 ];
 const MILES = [
-  ["M0", "Environment ready", "blocked", "Needs your machine: GPU, driver, torch, bf16", "0"],
+  ["M0", "Environment ready", "blocked", "Machine known (Windows, 3700X, RTX 3080 10 GB); setup.ps1 still has to confirm driver, CUDA build of torch and bf16", "0"],
   ["M1", "Benchmark locked", "progress", "Tooling done; waiting for your real sentences", "0"],
   ["M2", "Time-box proven", "progress", "Logic proven with a fake clock; GPU dry run still to do", "~0.2 h"],
   ["M3", "fp16 base trained", "todo", "One session under 1 hour", "~1.2 h"],
@@ -1336,6 +1336,26 @@ const MILES = [
   ["M9", "Sleep-lite verdict", "todo", "Keep or drop", "~19–25 h"],
   ["M10", "First MoE", "todo", "Merge two experts; forgetting suite passes", "~24–30 h"],
   ["M11", "Add and update experts", "todo", "Selective update vs update everything", "~26–35 h"],
+];
+const MACHINE = [
+  ["CPU", "Ryzen 7 3700X", "8 cores, 16 threads"],
+  ["GPU", "RTX 3080 10 GB", "Ampere: bf16 supported, no ternary kernels"],
+  ["RAM", "32 GB", "token files are memory-mapped"],
+  ["OS", "Windows", "version not yet given"],
+];
+const FIT = [
+  ["Phase 1 trunk, 24M fp16", "Weights 48 MB, fp32 optimiser state about 0.3 GB. Activations decide the batch size.", "Fits easily", "good"],
+  ["Slice 0 experts (FFN add-ons)", "Only the add-on trains; the trunk is read-only.", "Fits easily", "good"],
+  ["Phase 2 ternary, about 215M", "Latent weights, Adam state and gradients about 3.5 to 4 GB before activations (estimate).", "Fits, small micro-batch", "warn"],
+  ["Gemma E4B reference, 4-bit, inference only", "Roughly 3 to 5 GB (estimate).", "Fits, not during a run", "warn"],
+  ["Tokenizer and data prep", "8 cores and 32 GB RAM; text streamed from disk.", "Fine", "good"],
+];
+const WINNOTES = [
+  ["torch.compile is off by default.", "Triton has no official Windows support, so runs use plain eager PyTorch. The throughput benchmark can compare compile on and off if you install a community build."],
+  ["Attention kernel is measured, not assumed.", "PyTorch's fused attention may fall back to the memory-efficient kernel on Windows builds. The benchmark records which one ran."],
+  ["Ternary will not train faster here.", "The 3080 has no ternary kernels, so training uses fake-quantised bf16 matmuls. Speed is not a metric; stored size and accuracy are."],
+  ["Keep the PC awake during a run.", "Set Sleep to Never and pause Windows Update. Checkpoints every 5 minutes and automatic resume cover a surprise restart."],
+  ["If the 3080 drives your monitor,", "expect 0.5 to 1 GB less VRAM. run.ps1 prints free VRAM and sizes the batch from it."],
 ];
 const INPUTS = [
   ["machine", "Machine details", "Windows, Ryzen 3700X, RTX 3080 10 GB, 32 GB RAM, plenty of disk. Still to confirm: Python and CUDA versions, and whether the 3080 also drives your monitor."],
@@ -1364,6 +1384,15 @@ function renderRoadmap() {
       h("div", { class: "tile" }, h("div", { class: "k" }, "Waiting on you"), h("div", { class: "v" }, left + " of 4"), h("div", { class: "s" }, "inputs below")),
       h("div", { class: "tile" }, h("div", { class: "k" }, "Models trained"), h("div", { class: "v" }, "0"), h("div", { class: "s" }, "nothing runs on a GPU yet")),
       h("div", { class: "tile" }, h("div", { class: "k" }, "Estimated GPU time"), h("div", { class: "v" }, "20–35 h"), h("div", { class: "s" }, "all stages, in sessions under 1 h"))),
+    h("div", { class: "card" }, h("h3", {}, "Your machine and what it means"),
+      h("div", { class: "tiles", style: "margin-top:10px" }, MACHINE.map(([k, v, d]) => h("div", { class: "tile" }, h("div", { class: "k" }, k), h("div", { class: "v", style: "font-size:1.15rem" }, v), h("div", { class: "s" }, d)))),
+      h("div", { style: "margin-top:12px" }, FIT.map(r => h("div", { class: "check", style: "cursor:default;display:block" },
+        h("div", { style: "display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between" }, h("b", { style: "font-weight:600" }, r[0]), h("span", { class: "pill " + r[3] }, r[2])),
+        h("div", { class: "muted", style: "font-size:.88rem;margin-top:4px" }, r[1])))),
+      h("p", { class: "faint", style: "font-size:.82rem;margin:10px 0 0" }, "Memory figures are estimates until the throughput benchmark measures them on your card."),
+      h("h4", { style: "margin-top:14px;font-weight:600" }, "Windows notes"),
+      h("div", {}, WINNOTES.map(([t, d]) => h("div", { class: "check", style: "cursor:default" }, h("span", {}, h("b", { style: "display:block;font-weight:600" }, t), h("span", { class: "muted", style: "font-size:.88rem" }, d))))),
+      h("p", { class: "faint", style: "font-size:.82rem;margin:10px 0 0" }, "Still unknown: Windows version, Python and CUDA versions, and whether the monitor is on the 3080.")),
     h("div", { class: "split" },
       h("div", { class: "card" }, h("h3", {}, "Inputs needed before any GPU work"),
         h("div", { style: "margin-top:6px" }, INPUTS.map(([id, t, d]) => h("label", { class: "check", for: "in-" + id }, h("input", { type: "checkbox", id: "in-" + id, checked: !!ticks[id], onchange: e => { ticks[id] = e.target.checked; store.set("tinymoe.inputs.v1", ticks); renderRoadmap(); } }), h("span", {}, h("b", { style: "display:block;font-weight:600" }, t), h("span", { class: "muted", style: "font-size:.88rem" }, d)))))),
@@ -1423,7 +1452,7 @@ const PATH = [
     ["Research and slice 0 plan", "done", "Whiteboard read, sources linked, gates written", "", "none"],
     ["Lab UI and repository", "done", "Code-Crr8/tinymoe", "", "none"]] },
   { name: "Slice 0: prove the mechanism", sub: "English trunk, three experts added one at a time, a tree router. Each step ends in a gate; a failed gate stops everything after it.", items: [
-    ["Windows setup and GPU check", "blocked", "setup.ps1; prints GPU, bf16 and free VRAM; throughput benchmark", "check: bf16 works, tokens/s measured", "minutes"],
+    ["Windows setup and GPU check", "blocked", "setup.ps1 for the RTX 3080: prints GPU, bf16, free VRAM and the attention kernel; throughput benchmark", "check: bf16 works, tokens/s measured", "minutes"],
     ["Tokenizer and 24M trunk", "todo", "English plus about 10% Dutch, about 8k tokens, then frozen", "G0: writes coherent English, floors recorded", "1 session"],
     ["Arithmetic expert", "todo", "FFN-only add-on, no outside data, easiest to see a result", "G1: beats the trunk on reasoning", "1 session"],
     ["Dutch expert", "todo", "English with Dutch, both directions; you review the tables", "G1: beats the trunk on translation", "1 session"],

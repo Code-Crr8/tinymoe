@@ -121,6 +121,17 @@ experts (selective update vs update everything).
   rendering), Engram (abstract-level). Read the primary sources before stages 2, 4, 5.
 - Measured numbers replace every estimate here (tokens/s, GPU hours, sizes).
 
+## Machine
+
+Windows, Ryzen 7 3700X (8 cores), RTX 3080 10 GB (Ampere, bf16, no ternary kernels), 32 GB
+RAM. 24M fp16 and the slice 0 experts fit easily; the ~215M ternary phase needs about
+3.5-4 GB before activations (estimate), so it trains with a small micro-batch and gradient
+accumulation. `torch.compile` is off by default on Windows; the attention kernel that ran
+is recorded by the throughput benchmark. Ternary will not train faster than fp16 on this
+card, which is fine because speed is not a metric. Keep the PC awake (Sleep: Never, pause
+Windows Update) during a run; checkpoints and auto-resume cover a surprise restart. All
+memory figures are estimates until measured. The Roadmap tab shows the same table.
+
 ## Open inputs
 
 Decided: Windows, Ryzen 3700X, RTX 3080 10 GB, 32 GB RAM, plenty of disk; the user runs
