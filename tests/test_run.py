@@ -150,6 +150,14 @@ class RunnerTests(unittest.TestCase):
                                str(self.tmp / "fail2.jsonl"), "--model", "m", "--host", fake.host])
             self.assertEqual(rc, 1)
 
+    def test_openai_host_may_include_the_v1_suffix(self):
+        fake = Fake({"p": "ok"})
+        self.addCleanup(fake.close)
+        for suffix in ("", "/", "/v1", "/v1/"):
+            b = R.OpenAIBackend("m", fake.host + suffix)
+            self.assertEqual(b.generate("p", 8, []).text, "ok")
+        self.assertTrue(all(c[0] == "/v1/completions" for c in fake.calls))
+
     def test_limit_takes_an_evenly_spaced_subset(self):
         items = [{"id": str(i)} for i in range(100)]
         got = [i["id"] for i in R.sample(items, 10)]

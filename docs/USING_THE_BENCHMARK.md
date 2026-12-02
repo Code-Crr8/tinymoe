@@ -79,12 +79,14 @@ chat template. That suits base models. For instruct or chat models, such as Gemm
 sentences, which the scorers may mark wrong where the content is right; report which mode
 you used. Do not tune prompts per model.
 
-## Other servers
+## Other servers (llama.cpp, LM Studio, anything OpenAI-style)
 
-llama.cpp's `llama-server` or LM Studio (anything with a `/v1/completions` endpoint):
+Point it at the server's address. It adds `/v1/completions` itself, and a trailing `/v1` on
+the address is fine. Servers that serve one model, such as `llama-server`, accept any
+`-Model` name; LM Studio and vLLM need the real model name. `-RunId` names the results folder.
 
 ```powershell
-.\run_benchmarks.ps1 -Model <name> -Backend openai -HostUrl http://localhost:1234
+.\run_benchmarks.ps1 -Model local -Backend openai -HostUrl http://127.0.0.1:8080/v1 -RunId mymodel
 ```
 
 ## Limits to know

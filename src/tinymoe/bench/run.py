@@ -77,7 +77,10 @@ class OllamaBackend:
 class OpenAIBackend:
     def __init__(self, model: str, host: str = "http://localhost:8080", api_key: str | None = None,
                  timeout: float = 600):
-        self.model, self.host, self.timeout = model, host.rstrip("/"), timeout
+        host = host.rstrip("/")
+        if host.endswith("/v1"):  # accept "http://host:8080/v1" as well as "http://host:8080"
+            host = host[:-3]
+        self.model, self.host, self.timeout = model, host, timeout
         self.headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
 
     def generate(self, prompt: str, max_tokens: int, stop: list[str]) -> Gen:
