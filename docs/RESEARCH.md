@@ -206,3 +206,56 @@ Decided:
 
 Still open: Python and CUDA versions, whether the 3080 drives the monitor, which
 grammar and Dutch datasets and their licences, and the explicit "go" to build.
+
+## 8. Dynamic router and the nightly bake (decided 2026-12-02)
+
+Goal: adding an expert needs no manual router retraining, and an automatic night job makes
+the router know the expert by itself. Builds on the tree router (section 7); it starts after
+slice 0 passes G3, so slice 1.
+
+**Expert card.** One JSON file per expert: name, one-line description, input slots, the exact
+prompt template it was trained on, at least 5 examples, a prototype vector (mean embedding of
+its training prompts), and its benchmark id with the G1 result. The registry is a folder of
+cards; adding an expert is adding a file, after a human has trained it and seen it pass G1.
+
+**Dynamic router.** The tree router reads the cards in context. About 16 cards at roughly 80
+tokens each is about 1.3k tokens (estimate), more than a small context can spare, so once the
+registry has more than about 8 cards a similarity shortlist (top 3 to 4 by embedding) picks
+which cards to show. The router is trained once on randomised catalogs (fake experts with
+shuffled names, descriptions and templates) so it learns to read, not to remember. Templates
+use a small standard set of slots so filling them is pattern-following.
+G4: an expert it never trained on, added by card only, is within the interval of a router
+retrained with that expert (unseen-experts split in the tool-calling benchmark).
+
+**Nightly bake (sleep).** By day the card is in the context and the routing decisions are
+logged (wake). Overnight a time-boxed job (under 1 hour, checkpointed, auto-resume; the same
+engine as training) distils the with-card router into the router's own weights: teacher is the
+router with the card, student is the router without it, on-policy, with replay of older
+cards' examples so nothing is forgotten. The material is synthetic "dreams" built from the
+cards' examples and the generators, never from the user's private or test sentences. This is
+the sleep idea applied to the router; the earlier per-expert sleep stage is separate.
+
+**Bake gate (G5).** Promote the baked router only if all hold: (1) plan accuracy for the new
+expert without the card is within the interval of with the card; (2) every older expert's plan
+accuracy is unchanged within its interval; (3) every expert's weight hash is bit-identical,
+because only the router may change; (4) locked test sets were never touched. Otherwise roll
+back: the previous router version stays, the card stays in context, the reason is logged, and
+the bake is tried again the next night. Router versions are stored with an atomic promote.
+
+**Automation on this machine.** Windows Task Scheduler starts the job at night with a single-
+instance lock and a hard deadline; it needs the PC on and a wake timer allowed. It writes a
+report the UI can load. A fixed canary set is scored every night so slow drift over many
+nights is visible as a trend. Automatic covers bake, gate and rollback; registering a new
+expert stays a human decision.
+
+**Risks.** The baked router may forget older experts (replay and the gate are the defence); a
+tiny model may distil lossily (the gate catches it, and the card simply stays in context); a
+tiny router may not generalise to unseen cards at all (then G4 fails and we keep the retrain
+path); the PC may be off or restarted overnight (the job resumes later, and the system works
+with the card still in context); and a model that reads cards can be misled by a bad card, so
+cards are checked against the expert's benchmark before registering. The sleep framework
+itself was only read as a blog summary, not the paper.
+
+**Still to build:** card format and registry, unseen-experts split, bake gate and rollback
+logic with a fake clock (all no-GPU); then the router training and the bake job on your
+machine.

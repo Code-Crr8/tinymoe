@@ -48,6 +48,10 @@ UI shows which built benchmark measures each phase.
 Routing decision (2026-12-02): experts are chosen by an explicit written plan, one expert
 per step, steps handing results over as text; see `docs/RESEARCH.md` section 7.
 
+Dynamic router and nightly bake (2026-12-02): after slice 0, experts are added by a card the
+router reads in context, and an automatic night job bakes the card into the router, with a
+gate and rollback; see `docs/RESEARCH.md` section 8.
+
 ## Metrics
 
 1. Exact match on sentences with an error (headline 1).
