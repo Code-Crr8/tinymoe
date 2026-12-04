@@ -28,7 +28,8 @@ exception is the Next.js render tier, which needs Node and `npm install` in `too
 
 `run_benchmarks.ps1` (Windows) or `python -m tinymoe.bench suite --model NAME` runs the fixed benchmark
 items against a model served by Ollama or any OpenAI-style server, scores them, and writes score files
-the UI loads. See `docs/USING_THE_BENCHMARK.md`.
+the UI loads. See `docs/USING_THE_BENCHMARK.md`. `run_ui.ps1` opens the lab with a Run tab
+(start, retry and stop runs from the browser).
 
 ## Quick start
 

@@ -30,6 +30,21 @@ are in `docs/BENCHMARK.md`.
 3. Unzip `tinymoe-benchmark.zip`, open PowerShell in that folder.
    If PowerShell refuses to run the script: `Set-ExecutionPolicy -Scope Process Bypass`.
 
+## Run it from the web page (Run tab)
+
+```powershell
+.un_ui.ps1
+```
+
+This opens the lab in your browser (at http://localhost:8765) with a **Run** tab: server
+address, API key (typed in the page, kept in memory only, never saved), model (the "List
+models" button fills it in), run name, size, items per benchmark, and which benchmarks.
+**Start** runs it, **Retry (resume)** continues after a stop or error without asking again for
+finished items, **Fresh run** deletes that run's answers and starts over, **Stop** stops after
+the current item. When a run finishes, its results are loaded into the other tabs. The helper
+listens on this computer only. Opening `ui\index.html` as a plain file still works for browsing
+results, but the Run tab needs the helper.
+
 ## Run
 
 Try a quick check first (10 items per benchmark, a minute or two):

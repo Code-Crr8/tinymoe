@@ -237,6 +237,17 @@ figure.flow{margin:14px 0 0} figure.flow figcaption{color:var(--fg-2);font-size:
 .fl-edge{stroke:var(--fg-2);stroke-width:1.5;fill:none} .fl-edge.dash{stroke-dasharray:5 4} .fl-edge.key{stroke:var(--accent);stroke-width:2} .fl-edge.bad{stroke:var(--bad);stroke-dasharray:4 3}
 .mk{fill:var(--fg-2)} .mk-key{fill:var(--accent)} .mk-bad{fill:var(--bad)}
 @media (max-width:720px){ .board{grid-template-columns:1fr;overflow-x:visible} }
+
+/* Run tab */
+.rn-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.rn-form label{display:grid;gap:4px;font-size:.82rem;color:var(--fg-2);font-weight:500}
+.rn-form input[type=text],.rn-form input[type=password],.rn-form input[type=number],.rn-form select{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.rn-checks{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:.9rem}
+.rn-checks label{display:flex;gap:6px;align-items:center}
+.rn-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.rn-log{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px;max-height:280px;overflow:auto;font:12px/1.5 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.rn-bar{height:8px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;margin-top:10px}
+.rn-bar i{display:block;height:100%;background:var(--accent);transition:width .4s}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -250,6 +261,7 @@ figure.flow{margin:14px 0 0} figure.flow figcaption{color:var(--fg-2);font-size:
     <a href="#tools" data-tab="tools">Tool calling</a>
     <a href="#nextjs" data-tab="nextjs">Next.js</a>
     <a href="#translation" data-tab="translation">Translation</a>
+    <a href="#run" data-tab="run">Run</a>
     <a href="#training" data-tab="training">Training</a>
     <a href="#roadmap" data-tab="roadmap">Roadmap</a>
     <a href="#plan" data-tab="plan">Plan</a>
@@ -413,6 +425,38 @@ figure.flow{margin:14px 0 0} figure.flow figcaption{color:var(--fg-2);font-size:
   <div id="tr-body" class="grid" style="margin-top:16px"></div>
 </section>
 
+<!-- ============ RUN ============ -->
+<section id="view-run" hidden>
+  <div class="view-head">
+    <div>
+      <h2>Run a model</h2>
+      <p class="muted">Point the benchmark at a model server, start it, and the results appear in the other tabs. Retry resumes where it stopped; Fresh run starts over. Needs the helper: start it with run_ui.ps1.</p>
+    </div>
+    <span id="rn-conn" class="pill idle">helper not connected</span>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="rn-form">
+      <label>Server address<input type="text" id="rn-host" placeholder="http://localhost:8008/v1" autocomplete="off"></label>
+      <label>API key (kept in memory only; leave empty if the server has none)<input type="password" id="rn-key" autocomplete="off"></label>
+      <label>Model<input type="text" id="rn-model" list="rn-models" autocomplete="off"><datalist id="rn-models"></datalist></label>
+      <label>Run name<input type="text" id="rn-id" autocomplete="off"></label>
+      <label>Size<select id="rn-scale"><option value="small">small (592 items)</option><option value="full">full (many more, slow)</option></select></label>
+      <label>Items per benchmark (0 = all)<input type="number" id="rn-limit" min="0" step="1"></label>
+    </div>
+    <div class="rn-checks" id="rn-only"></div>
+    <div class="rn-actions">
+      <button class="btn primary" type="button" id="rn-start">Start</button>
+      <button class="btn" type="button" id="rn-retry">Retry (resume)</button>
+      <button class="btn warn" type="button" id="rn-fresh">Fresh run</button>
+      <button class="btn bad" type="button" id="rn-stop">Stop</button>
+      <button class="btn" type="button" id="rn-fetch">List models</button>
+      <span id="rn-state" class="muted" style="font-size:.88rem"></span>
+    </div>
+    <div class="rn-bar" id="rn-barwrap" hidden><i id="rn-bar" style="width:0"></i></div>
+  </div>
+  <div id="rn-body" class="grid" style="margin-top:16px"></div>
+</section>
+
 <!-- ============ ROADMAP ============ -->
 <section id="view-roadmap" hidden>
   <div class="view-head">
@@ -534,7 +578,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintTheme
 paintThemeBtn();
 
 /* ---------- routing ---------- */
-const TABS = ["review", "results", "memory", "reasoning", "tools", "nextjs", "translation", "training", "roadmap", "plan"];
+const TABS = ["review", "results", "memory", "reasoning", "tools", "nextjs", "translation", "training", "roadmap", "plan", "run"];
 function route() {
   const name = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "review";
   TABS.forEach(t => { $("#view-" + t).hidden = t !== name; });
@@ -1522,6 +1566,94 @@ function showPlan(sub) {
 $$("#pl-seg button").forEach(b => b.addEventListener("click", () => showPlan(b.dataset.sub)));
 function renderPlan() { renderPath(); renderBoard(); showPlan(planUi.sub); }
 
+/* =====================================================================
+   RUN: talks to the local helper (python -m tinymoe.bench serve)
+   ===================================================================== */
+const RN_BENCH = [["translate", "Translation"], ["reasoning", "Reasoning"], ["memory", "Memory"], ["toolcall", "Tool calling"], ["nextjs", "Next.js"]];
+const RN_LOADERS = { memory: memLoad, reasoning: rsnLoad, toolcall: tcLoad, nextjs: nxLoad, translate: tlLoad };
+const RN_TAB = { memory: "memory", reasoning: "reasoning", toolcall: "tools", nextjs: "nextjs", translate: "translation" };
+const rn = { connected: false, last: null, timer: null, loadedFor: null, saved: store.get("tinymoe.run.v1", { host: "http://localhost:8008/v1", model: "", id: "", scale: "small", limit: 10, only: RN_BENCH.map(b => b[0]) }) };
+function rnForm() {
+  return { host: $("#rn-host").value.trim(), api_key: $("#rn-key").value, model: $("#rn-model").value.trim(), run_id: $("#rn-id").value.trim(),
+    scale: $("#rn-scale").value, limit: Number($("#rn-limit").value) || 0, only: $$("#rn-only input").filter(i => i.checked).map(i => i.value) };
+}
+function rnSave() { const f = rnForm(); store.set("tinymoe.run.v1", { host: f.host, model: f.model, id: f.run_id, scale: f.scale, limit: f.limit, only: f.only }); }
+async function rnApi(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+async function rnStart(fresh) {
+  const f = rnForm();
+  if (!f.run_id) f.run_id = $("#rn-id").value = (f.model.split("/").pop() || "run").replace(/[^A-Za-z0-9._-]/g, "-") + "-" + (f.limit ? "quick" : f.scale);
+  rnSave();
+  try { await rnApi("/api/run", { ...f, fresh }); rn.loadedFor = null; toast(fresh ? "Fresh run started" : "Run started"); rnPoll(); }
+  catch (e) { toast(e.message); }
+}
+async function rnPoll() {
+  clearTimeout(rn.timer);
+  try {
+    const st = await rnApi("/api/status");
+    rn.connected = true; rn.last = st; rnPaint(st);
+    if (st.status === "running") rn.timer = setTimeout(rnPoll, 1500);
+    else if (st.status === "done" && rn.loadedFor !== st.params.run_id) { rn.loadedFor = st.params.run_id; rnLoadAll(st.params.run_id, st.results.map(r => r.name)); }
+  } catch (e) { rn.connected = false; rnPaint(null); rn.timer = setTimeout(rnPoll, 5000); }
+}
+async function rnLoadAll(run, names) {
+  for (const n of names) {
+    try {
+      const r = await fetch("/api/file?run=" + encodeURIComponent(run) + "&name=" + n);
+      const blob = await r.blob();
+      await RN_LOADERS[n]([new File([blob], run + "." + n + ".score.json", { type: "application/json" })]);
+    } catch (e) { toast("Could not load " + n + ": " + e.message); }
+  }
+  toast("Results loaded into the tabs");
+}
+function rnPaint(st) {
+  const pill = $("#rn-conn");
+  pill.className = "pill " + (st ? "good" : "warn"); pill.textContent = st ? "helper connected" : (location.protocol === "http:" ? "helper not responding" : "open via run_ui.ps1");
+  const running = !!st && st.status === "running";
+  ["rn-start", "rn-retry", "rn-fresh", "rn-fetch"].forEach(id => { $("#" + id).disabled = !st || running; });
+  $("#rn-stop").disabled = !running;
+  const label = { idle: "Idle", running: "Running", done: "Finished", error: "Stopped by an error", stopped: "Stopped" };
+  $("#rn-state").textContent = st ? (label[st.status] + (st.seconds ? " · " + st.seconds + " s" : "")) : "";
+  const body = $("#rn-body");
+  if (!st) { fill(body, h("div", { class: "card" }, h("p", { class: "muted" }, location.protocol === "http:" ? "The helper stopped answering. Start it again with run_ui.ps1." : "This page was opened as a file, so it cannot start runs. Close it, run  .\\run_ui.ps1  in the tinymoe folder, and use the page that opens."))); $("#rn-barwrap").hidden = true; return; }
+  const lines = (st.log.match(/(\d+)\/(\d+) done/g) || []).slice(-1)[0];
+  const m = lines && lines.match(/(\d+)\/(\d+)/);
+  $("#rn-barwrap").hidden = !running; if (m) $("#rn-bar").style.width = (100 * m[1] / m[2]) + "%";
+  const done = st.results || [];
+  fill(body,
+    st.error ? h("div", { class: "card flat", style: "border-color:var(--bad)" }, h("b", { style: "color:var(--bad)" }, st.error), h("p", { class: "muted", style: "font-size:.88rem;margin-top:6px" }, "Finished items are kept. Fix the cause, then press Retry to resume.")) : null,
+    done.length ? h("div", { class: "card" }, h("h3", {}, "Results · " + (st.params.run_id || "")),
+      h("div", { class: "scroll-x", style: "margin-top:8px" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["Benchmark", "Measure", "Score", "95% interval", "Items", ""].map(t => h("th", {}, t)))),
+        h("tbody", {}, done.map(r => h("tr", {}, h("td", { style: "font-weight:600" }, (RN_BENCH.find(b => b[0] === r.name) || [0, r.name])[1]), h("td", {}, r.label), h("td", { class: "mono" }, (r.rate * 100).toFixed(1) + "%"), h("td", { class: "mono" }, "[" + (r.lo * 100).toFixed(1) + ", " + (r.hi * 100).toFixed(1) + "]"), h("td", { class: "mono" }, String(r.n)), h("td", {}, h("a", { href: "#" + RN_TAB[r.name] }, "Open tab"))))))),
+      h("p", { class: "faint", style: "font-size:.82rem;margin:8px 0 0" }, "With few items the intervals are wide. Read the interval, not only the percentage.")) : null,
+    st.log ? h("div", { class: "rn-log", id: "rn-log" }, st.log) : null);
+  const lg = $("#rn-log"); if (lg) lg.scrollTop = lg.scrollHeight;
+}
+function rnInit() {
+  const sv = rn.saved;
+  $("#rn-host").value = sv.host; $("#rn-model").value = sv.model; $("#rn-id").value = sv.id; $("#rn-scale").value = sv.scale; $("#rn-limit").value = sv.limit;
+  fill($("#rn-only"), RN_BENCH.map(([id, name]) => h("label", {}, h("input", { type: "checkbox", value: id, checked: sv.only.includes(id) }), name)));
+  $("#rn-start").addEventListener("click", () => rnStart(false));
+  $("#rn-retry").addEventListener("click", () => rnStart(false));
+  $("#rn-fresh").addEventListener("click", () => { if (confirm("Delete this run's earlier answers and start over?")) rnStart(true); });
+  $("#rn-stop").addEventListener("click", async () => { try { await rnApi("/api/stop", {}); toast("Stopping after the current item"); } catch (e) { toast(e.message); } });
+  $("#rn-fetch").addEventListener("click", async () => {
+    try {
+      const j = await rnApi("/api/models", { host: $("#rn-host").value.trim(), api_key: $("#rn-key").value });
+      if (j.error) return toast(j.error);
+      fill($("#rn-models"), j.models.map(m => h("option", { value: m })));
+      if (!$("#rn-model").value && j.models.length) $("#rn-model").value = j.models[0];
+      toast(j.models.length + " model(s) found; pick one in the Model box");
+    } catch (e) { toast(e.message); }
+  });
+  rnPaint(null);
+  if (location.protocol === "http:") rnPoll();
+}
+
 /* ---------- boot ---------- */
-route(); renderReview(); renderResults(); renderMemory(); renderReasoning(); renderTools(); renderNext(); renderTranslation(); renderTraining(); renderRoadmap(); renderPlan();
+route(); renderReview(); renderResults(); renderMemory(); renderReasoning(); renderTools(); renderNext(); renderTranslation(); renderTraining(); renderRoadmap(); renderPlan(); rnInit();
 </script>

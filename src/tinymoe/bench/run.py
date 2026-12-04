@@ -26,6 +26,11 @@ from pathlib import Path
 from tinymoe.data.grammar import PROMPT as GRAMMAR_PROMPT
 
 
+import threading
+
+STOP = threading.Event()  # set by the local helper to stop a run between items
+
+
 class RunError(RuntimeError):
     pass
 
@@ -97,11 +102,13 @@ class OpenAIBackend:
         return Gen(text, n, ch.get("finish_reason") == "length")
 
 
-def make_backend(name: str, model: str, host: str | None, raw: bool, num_ctx: int):
+def make_backend(name: str, model: str, host: str | None, raw: bool, num_ctx: int, api_key: str | None = None):
     if name == "ollama":
         return OllamaBackend(model, host or "http://localhost:11434", raw=raw, num_ctx=num_ctx)
     if name == "openai":
-        return OpenAIBackend(model, host or "http://localhost:8080")
+        import os
+        key = api_key or os.environ.get("TINYMOE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        return OpenAIBackend(model, host or "http://localhost:8080", api_key=key)
     raise RunError(f"unknown backend {name!r}")
 
 
@@ -166,6 +173,8 @@ def run_items(items: list[dict], out_path: str | Path, backend, *, max_tokens: i
     n_new = 0
     with open(out_path, "a", encoding="utf-8", newline="\n") as f:
         for i, it in enumerate(todo, 1):
+            if STOP.is_set():
+                raise RunError("stopped by user (finished items are kept; retry resumes)")
             mt, st = profile(it)
             g = backend.generate(prompt_of(it), max_tokens or mt, stop if stop is not None else st)
             f.write(json.dumps({"id": it["id"], "output": g.text, "n_tokens": g.n_tokens,
@@ -201,6 +210,20 @@ def _headline(name: str, s: dict) -> tuple[str, dict]:
     return "accuracy", s["overall"]
 
 
+def summarize(out_dir: str | Path) -> list[dict]:
+    """Headline number of every score file in a results folder."""
+    rows = []
+    for name in ORDER:
+        f = Path(out_dir) / f"{name}.score.json"
+        try:  # the file may be mid-write or briefly locked while a run is going
+            label, m = _headline(name, json.loads(f.read_text(encoding="utf-8")))
+        except (OSError, ValueError, KeyError):
+            continue
+        rows.append({"name": name, "label": label, "rate": m["rate"], "lo": m["ci"][0],
+                     "hi": m["ci"][1], "n": m["n"]})
+    return rows
+
+
 def suite(a) -> int:
     from tinymoe.bench import cli
 
@@ -210,7 +233,7 @@ def suite(a) -> int:
     data_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
     names = [n for n in ORDER if n in (a.only or ORDER)]
-    backend = make_backend(a.backend, a.model, a.host, not a.chat, a.num_ctx)
+    backend = make_backend(a.backend, a.model, a.host, not a.chat, a.num_ctx, getattr(a, "api_key", None))
     rows = []
     for name in names:
         items_path = data_dir / f"{name}.jsonl"

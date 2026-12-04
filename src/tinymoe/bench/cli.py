@@ -108,15 +108,15 @@ def cmd_score(a) -> int:
     print(to_markdown(summary, title=f"{run_id} ({a.split})"))
     if a.out_json:
         Path(a.out_json).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.out_json).write_text(json.dumps(summary, ensure_ascii=False) + "\n")
+        Path(a.out_json).write_text(json.dumps(summary, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     if a.matrix_csv:
         append_matrix(a.matrix_csv, summary)
     return 0
 
 
 def cmd_compare(a) -> int:
-    sa = json.loads(Path(a.a).read_text())
-    sb = json.loads(Path(a.b).read_text())
+    sa = json.loads(Path(a.a).read_text(encoding="utf-8"))
+    sb = json.loads(Path(a.b).read_text(encoding="utf-8"))
     if sa["meta"]["data_sha256"] != sb["meta"]["data_sha256"]:
         print("The two runs were scored on different files.")
         return 1
@@ -136,7 +136,7 @@ def cmd_compare(a) -> int:
     if res["verdict"] in ("inconclusive", "mixed"):
         print("Tie-break: perplexity and synthetic validation, or your call.")
     if a.out_json:
-        Path(a.out_json).write_text(json.dumps(res, indent=2) + "\n")
+        Path(a.out_json).write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8", newline="\n")
     return 0
 
 
@@ -198,14 +198,14 @@ def cmd_memory_score(a) -> int:
     print(memory_markdown(s, title=run_id))
     if a.out_json:
         Path(a.out_json).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n")
+        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return 0
 
 
 def cmd_memory_compare(a) -> int:
     from . import memory as M
 
-    sa, sb = json.loads(Path(a.a).read_text()), json.loads(Path(a.b).read_text())
+    sa, sb = json.loads(Path(a.a).read_text(encoding="utf-8")), json.loads(Path(a.b).read_text(encoding="utf-8"))
     if sa["meta"]["items_sha256"] != sb["meta"]["items_sha256"]:
         print("The two runs were scored on different item files.")
         return 1
@@ -247,14 +247,14 @@ def cmd_reasoning_score(a) -> int:
     print(reasoning_markdown(s, title=run_id))
     if a.out_json:
         Path(a.out_json).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n")
+        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return 0
 
 
 def cmd_reasoning_compare(a) -> int:
     from . import reasoning as R
 
-    sa, sb = json.loads(Path(a.a).read_text()), json.loads(Path(a.b).read_text())
+    sa, sb = json.loads(Path(a.a).read_text(encoding="utf-8")), json.loads(Path(a.b).read_text(encoding="utf-8"))
     if sa["meta"]["items_sha256"] != sb["meta"]["items_sha256"]:
         print("The two runs were scored on different item files.")
         return 1
@@ -300,14 +300,14 @@ def cmd_toolcall_score(a) -> int:
     print(toolcall_markdown(s, title=run_id))
     if a.out_json:
         Path(a.out_json).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n")
+        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return 0
 
 
 def cmd_toolcall_compare(a) -> int:
     from . import toolcall as T
 
-    sa, sb = json.loads(Path(a.a).read_text()), json.loads(Path(a.b).read_text())
+    sa, sb = json.loads(Path(a.a).read_text(encoding="utf-8")), json.loads(Path(a.b).read_text(encoding="utf-8"))
     if sa["meta"]["steps_sha256"] != sb["meta"]["steps_sha256"]:
         print("The two runs were scored on different step files.")
         return 1
@@ -326,7 +326,7 @@ def cmd_toolcall_run(a) -> int:
     s = T.summarize_online(results)
     print(toolcall_online_markdown(s, title=a.run_id or f"online: {a.agent}"))
     if a.out_json:
-        Path(a.out_json).write_text(json.dumps({"summary": s, "episodes": results}) + "\n")
+        Path(a.out_json).write_text(json.dumps({"summary": s, "episodes": results}) + "\n", encoding="utf-8", newline="\n")
     return 0
 
 
@@ -373,14 +373,14 @@ def cmd_nextjs_score(a) -> int:
     print(nextjs_markdown(s, title=run_id))
     if a.out_json:
         Path(a.out_json).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n")
+        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return 0
 
 
 def cmd_nextjs_compare(a) -> int:
     from . import nextjs as X
 
-    sa, sb = json.loads(Path(a.a).read_text()), json.loads(Path(a.b).read_text())
+    sa, sb = json.loads(Path(a.a).read_text(encoding="utf-8")), json.loads(Path(a.b).read_text(encoding="utf-8"))
     if sa["meta"]["items_sha256"] != sb["meta"]["items_sha256"]:
         print("The two runs were scored on different item files.")
         return 1
@@ -421,14 +421,14 @@ def cmd_translate_score(a) -> int:
     print(translation_markdown(s, title=run_id))
     if a.out_json:
         Path(a.out_json).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n")
+        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return 0
 
 
 def cmd_translate_compare(a) -> int:
     from . import translate as X
 
-    sa, sb = json.loads(Path(a.a).read_text()), json.loads(Path(a.b).read_text())
+    sa, sb = json.loads(Path(a.a).read_text(encoding="utf-8")), json.loads(Path(a.b).read_text(encoding="utf-8"))
     if sa["meta"]["items_sha256"] != sb["meta"]["items_sha256"]:
         print("The two runs were scored on different item files.")
         return 1
@@ -450,6 +450,8 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     from tinymoe.bench import run as _run
     _run.add_parsers(sub)
+    from tinymoe.bench import serve as _serve
+    _serve.add_parser(sub)
 
     p = sub.add_parser("validate"); p.add_argument("--data", required=True); p.set_defaults(fn=cmd_validate)
     p = sub.add_parser("split")

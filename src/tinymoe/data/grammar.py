@@ -137,7 +137,7 @@ def build(
         if s.lower() not in block
     ]
     known = _vocab(sents)
-    rules = compile_rules(json.loads(Path(rules_path).read_text())) if rules_path else None
+    rules = compile_rules(json.loads(Path(rules_path).read_text(encoding="utf-8"))) if rules_path else None
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -180,7 +180,7 @@ def build(
         "error_type_counts": dict(type_counts),
         "seed": seed,
     }
-    (out / "stats.json").write_text(json.dumps(stats, indent=2) + "\n")
+    (out / "stats.json").write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8", newline="\n")
     return stats
 
 
