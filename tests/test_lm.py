@@ -65,6 +65,7 @@ class ModelTests(unittest.TestCase):
     def test_rotary_scores_depend_only_on_relative_position(self):
         from tinymoe.lm.model import apply_rope, rope_tables
         cos, sin = rope_tables(8, 64, 10000.0)
+        self.assertEqual(tuple(cos.shape), (64, 8))
         q, k = torch.randn(1, 1, 1, 8), torch.randn(1, 1, 1, 8)
 
         def score(pq, pk):

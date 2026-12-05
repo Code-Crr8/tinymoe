@@ -87,35 +87,55 @@ class Trainer:
             torch.cuda.set_rng_state(rng["cuda"].cpu())
 
 
-def measure(cfg, device, train: Windows, micro: int, tokens_per_step: int, wd: float, steps: int = 12):
-    """Tokens/s and peak VRAM; halves the micro-batch until it fits in memory."""
-    while micro >= 1:
-        accum = max(1, tokens_per_step // (micro * cfg.ctx))
-        try:
-            t = Trainer(cfg, device, micro, accum, wd, seed=0)
-            t.windows = train
-            idx = list(range(micro * accum))
-            for _ in range(3):                         # warm-up
-                t.step(1e-4, idx)
-            if device.startswith("cuda"):
-                torch.cuda.synchronize()
-                torch.cuda.reset_peak_memory_stats()
-            t0 = time.perf_counter()
-            for _ in range(steps):
-                t.step(1e-4, idx)
-            if device.startswith("cuda"):
-                torch.cuda.synchronize()
-            dt = time.perf_counter() - t0
-            peak = torch.cuda.max_memory_allocated() / 2**30 if device.startswith("cuda") else 0.0
-            tps = steps * micro * accum * cfg.ctx / dt
-            del t
-            return {"micro": micro, "accum": accum, "tokens_per_step": micro * accum * cfg.ctx,
-                    "tok_per_s": tps, "peak_vram_gb": peak, "seconds": dt}
-        except torch.cuda.OutOfMemoryError:
-            del t
+def _try_micro(cfg, device, train, micro, tokens_per_step, wd, steps):
+    accum = max(1, tokens_per_step // (micro * cfg.ctx))
+    t = Trainer(cfg, device, micro, accum, wd, seed=0)
+    t.windows = train
+    idx = list(range(micro * accum))
+    try:
+        for _ in range(2):                             # warm-up
+            t.step(1e-4, idx)
+        if device.startswith("cuda"):
+            torch.cuda.synchronize()
+            torch.cuda.reset_peak_memory_stats()
+        t0 = time.perf_counter()
+        for _ in range(steps):
+            t.step(1e-4, idx)
+        if device.startswith("cuda"):
+            torch.cuda.synchronize()
+        dt = time.perf_counter() - t0
+        peak = torch.cuda.max_memory_allocated() / 2**30 if device.startswith("cuda") else 0.0
+        return {"micro": micro, "accum": accum, "tokens_per_step": micro * accum * cfg.ctx,
+                "tok_per_s": steps * micro * accum * cfg.ctx / dt, "peak_vram_gb": peak, "seconds": dt}
+    finally:
+        del t
+        if device.startswith("cuda"):
             torch.cuda.empty_cache()
-            micro //= 2
-    raise RuntimeError("even a micro-batch of 1 does not fit in memory")
+
+
+def measure(cfg, device, train: Windows, micro: int, tokens_per_step: int, wd: float, steps: int = 4,
+            vram_fraction: float = 0.75):
+    """Try micro-batch sizes and keep the FASTEST that stays well inside free VRAM. Near the
+    limit Windows starts spilling to system memory and speed collapses (3,000 instead of 80,000
+    tokens/s was seen at 8.5 of 8.9 GB), so a batch that merely fits is not good enough."""
+    limit = vram_fraction * torch.cuda.mem_get_info()[0] / 2**30 if device.startswith("cuda") else float("inf")
+    results, tried = [], []
+    for mb in sorted({micro, 32, 24, 16, 12, 8, 4, 2, 1}, reverse=True):
+        if mb > micro:
+            continue
+        try:
+            r = _try_micro(cfg, device, train, mb, tokens_per_step, wd, steps)
+        except torch.cuda.OutOfMemoryError:
+            tried.append((mb, "out of memory"))
+            continue
+        tried.append((mb, f"{r['tok_per_s']:.0f} tok/s, {r['peak_vram_gb']:.1f} GB"))
+        if r["peak_vram_gb"] <= limit:
+            results.append(r)
+    if not results:
+        raise RuntimeError(f"no micro-batch fits within {limit:.1f} GB of VRAM: {tried}")
+    best = max(results, key=lambda r: (r["tok_per_s"], r["micro"]))
+    best["tried"] = [f"micro-batch {mb}: {msg}" for mb, msg in tried]
+    return best
 
 
 def main(argv=None) -> int:
@@ -177,6 +197,8 @@ def _train(a, cfg, train, val, out, t_start) -> int:
         plan = plan_steps(m["tok_per_s"], m["tokens_per_step"], budget, a.ckpt_every_s,
                           ckpt_write_s=min(4.0, 0.2 * a.ckpt_every_s), eval_s=min(30.0, 0.05 * budget))
         micro, accum = m["micro"], m["accum"]
+        for line in m["tried"]:
+            print("  tried " + line, flush=True)
         print(f"  {m['tok_per_s']:.0f} tokens/s, micro-batch {micro} x accum {accum}, peak VRAM {m['peak_vram_gb']:.1f} GB\n"
               f"  plan: {plan.steps} steps x {plan.tokens_per_step} tokens = {plan.tokens_total / 1e6:.0f}M tokens "
               f"in {plan.budget_s / 60:.0f} min", flush=True)
