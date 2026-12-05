@@ -36,6 +36,7 @@ def run_training(
     min_ratio: float = 0.1,
     clock: Callable[[], float] = time.monotonic,
     hard_stop_at: float | None = None,
+    max_steps_this_run: int | None = None,
     log: Callable[[dict], None] | None = None,
 ) -> dict:
     """Run (or resume) training. Returns the final state dict.
@@ -76,8 +77,11 @@ def run_training(
         if log:
             log({"event": "checkpoint", "step": state["step"], "elapsed_s": state["elapsed_s"]})
 
+    first_step = state["step"]
     while state["step"] < plan.steps and not budget.expired():
         if hard_stop_at is not None and clock() >= hard_stop_at:
+            break
+        if max_steps_this_run is not None and state["step"] - first_step >= max_steps_this_run:
             break
         p = progress(state["step"] + 1, plan.steps, budget.elapsed(), plan.budget_s)
         lr = lr_at(p, peak_lr, warmup_frac, min_ratio, schedule)
